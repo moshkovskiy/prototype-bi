@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Монитор руководителя — CPM/BI концепт-прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EAEEF3; --panel:#FFFFFF; --panel-2:#F6F8FB;
+    --ink:#12161D; --muted:#5C6675; --faint:#8A93A3;
+    --line:#E1E7EF; --line-2:#EDF1F6;
+    --navy:#14305B; --navy-2:#26497F;
+    --accent:#2E6BE6; --accent-soft:#E8F0FE;
+    --pos:#1F9D6B; --pos-soft:#E4F4EC;
+    --neg:#D2474C; --neg-soft:#FBE9E9;
+    --warn:#D08A00; --warn-soft:#FBF1DC;
+    --orbit:#1FA5B8;
+    --radius:14px; --radius-sm:9px;
+    --shadow:0 1px 2px rgba(20,48,91,.04), 0 8px 24px rgba(20,48,91,.06);
+    --mono:"Space Grotesk",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  }
+  .num{font-variant-numeric:tabular-nums; font-family:var(--mono);}
+  .app{max-width:1180px; margin:0 auto; padding:22px 20px 60px;}
+
+  /* Top bar */
+  .topbar{display:flex; align-items:center; gap:14px; margin-bottom:6px;}
+  .mark{display:flex; align-items:center; gap:11px;}
+  .orbit-logo{width:34px; height:34px; flex:none;}
+  .brand{font-family:var(--mono); font-weight:700; font-size:18px; letter-spacing:.3px; color:var(--navy);}
+  .brand small{display:block; font-family:"Inter"; font-weight:500; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint);}
+  .ribbon{margin-left:auto; display:flex; align-items:center; gap:9px; font-size:11.5px; color:var(--muted);}
+  .ribbon .dot{width:7px;height:7px;border-radius:50%;background:var(--pos); box-shadow:0 0 0 3px var(--pos-soft);}
+  .disclaimer{font-size:11px; color:var(--faint); margin:2px 0 18px 45px;}
+
+  /* Controls row */
+  .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:16px;}
+  .seg{display:inline-flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px; box-shadow:var(--shadow);}
+  .seg button{border:0; background:transparent; font:inherit; font-size:12.5px; color:var(--muted); padding:7px 13px; border-radius:7px; cursor:pointer; display:flex; align-items:center; gap:7px; transition:.15s;}
+  .seg button .k{font-size:10px; color:var(--faint);}
+  .seg button.active{background:var(--navy); color:#fff;}
+  .seg button.active .k{color:#B9C8E4;}
+  .seg button:not(.active):hover{color:var(--ink); background:var(--panel-2);}
+  .field{display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 11px; box-shadow:var(--shadow); font-size:12.5px;}
+  .field label{color:var(--faint); font-size:11px;}
+  .field select{border:0; background:transparent; font:inherit; font-size:12.5px; font-weight:600; color:var(--navy); cursor:pointer; outline:none;}
+  .spacer{flex:1}
+
+  /* Nav tabs */
+  .tabs{display:flex; gap:2px; border-bottom:1px solid var(--line); margin-bottom:20px; overflow-x:auto;}
+  .tabs button{border:0; background:transparent; font:inherit; font-weight:600; font-size:13.5px; color:var(--muted); padding:11px 15px; cursor:pointer; position:relative; white-space:nowrap; transition:.15s;}
+  .tabs button:hover{color:var(--ink);}
+  .tabs button.active{color:var(--navy);}
+  .tabs button.active::after{content:""; position:absolute; left:12px; right:12px; bottom:-1px; height:2.5px; background:var(--navy); border-radius:2px;}
+
+  .view{display:none; animation:fade .3s ease;}
+  .view.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+
+  /* Cards */
+  .grid{display:grid; gap:14px;}
+  .g4{grid-template-columns:repeat(4,1fr);}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .g2{grid-template-columns:1.4fr 1fr;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px 17px; box-shadow:var(--shadow);}
+  .card h3{margin:0 0 3px; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.02em;}
+  .card .sub{font-size:11px; color:var(--faint); margin-bottom:14px;}
+
+  /* KPI tiles */
+  .kpi .label{font-size:11.5px; color:var(--muted); display:flex; align-items:center; justify-content:space-between;}
+  .kpi .val{font-family:var(--mono); font-weight:700; font-size:27px; letter-spacing:-.5px; margin:6px 0 2px; color:var(--ink);}
+  .kpi .unit{font-size:13px; color:var(--faint); font-weight:500;}
+  .chip{font-size:11px; font-weight:600; padding:2px 7px; border-radius:20px; display:inline-flex; align-items:center; gap:3px;}
+  .chip.up{background:var(--pos-soft); color:var(--pos);}
+  .chip.down{background:var(--neg-soft); color:var(--neg);}
+  .chip.flat{background:var(--warn-soft); color:var(--warn);}
+  .spark{margin-top:12px;}
+
+  /* Orbit gauge */
+  .gauge-wrap{display:flex; align-items:center; gap:20px;}
+  .gauge-num{font-family:var(--mono); font-weight:700; font-size:34px; color:var(--navy);}
+  .gauge-legend div{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); margin:5px 0;}
+  .gauge-legend .sw{width:9px; height:9px; border-radius:2px;}
+
+  /* Table */
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th{text-align:right; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--faint); font-weight:600; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap;}
+  th:first-child, td:first-child{text-align:left;}
+  td{padding:9px 10px; border-bottom:1px solid var(--line-2); text-align:right; white-space:nowrap;}
+  tbody tr:hover{background:var(--panel-2);}
+  .cfo{display:flex; align-items:center; gap:9px; font-weight:600;}
+  .cfo .lt{width:8px; height:8px; border-radius:50%; flex:none;}
+  .lt.g{background:var(--pos);} .lt.a{background:var(--warn);} .lt.r{background:var(--neg);}
+  tr.total td{font-weight:700; border-top:2px solid var(--line); border-bottom:none; background:var(--panel-2);}
+  tr.elim td{color:var(--muted); font-style:italic;}
+  .delta.pos{color:var(--pos);} .delta.neg{color:var(--neg);}
+  .exp{cursor:pointer; user-select:none;}
+  .exp .tw{display:inline-block; width:14px; color:var(--faint); transition:.15s;}
+  tr.open .tw{transform:rotate(90deg);}
+  tr.child td:first-child{padding-left:34px; font-weight:500; color:var(--muted);}
+  tr.child{display:none;}
+  tr.child.show{display:table-row;}
+
+  /* Allocation */
+  .alloc-row{display:grid; grid-template-columns:150px 1fr 92px; align-items:center; gap:14px; padding:11px 0; border-bottom:1px solid var(--line-2);}
+  .alloc-row .nm{font-weight:600; font-size:13px;}
+  .alloc-row .nm small{display:block; font-weight:400; color:var(--faint); font-size:11px;}
+  input[type=range]{width:100%; accent-color:var(--navy); cursor:pointer;}
+  .alloc-val{font-family:var(--mono); font-weight:700; text-align:right; font-size:14px;}
+  .alloc-val small{display:block; font-weight:500; color:var(--faint); font-size:10.5px;}
+  .alloc-bar{height:9px; border-radius:5px; background:var(--line); overflow:hidden; margin-top:16px;}
+  .alloc-bar > div{height:100%; float:left;}
+  .pill-legend{display:flex; flex-wrap:wrap; gap:14px; margin-top:11px; font-size:11.5px; color:var(--muted);}
+  .pill-legend span{display:flex; align-items:center; gap:6px;}
+  .pill-legend i{width:9px; height:9px; border-radius:2px; display:inline-block;}
+  .warn-note{margin-top:14px; font-size:12px; padding:9px 12px; border-radius:9px; display:none;}
+  .warn-note.bad{display:block; background:var(--neg-soft); color:var(--neg);}
+  .warn-note.ok{display:block; background:var(--pos-soft); color:var(--pos);}
+
+  /* Migration map */
+  .map-row{display:grid; grid-template-columns:1fr 40px 1fr; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line-2);}
+  .legacy{display:flex; align-items:center; gap:11px;}
+  .vlogo{width:38px; height:38px; border-radius:9px; background:var(--panel-2); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-weight:700; font-size:12px; color:var(--muted); flex:none;}
+  .legacy .t b{font-size:13px;} .legacy .t small{display:block; color:var(--faint); font-size:11px;}
+  .arrow{text-align:center; color:var(--accent); font-size:18px;}
+  .target{display:flex; align-items:center; gap:10px; background:var(--accent-soft); border:1px solid #D3E1FC; border-radius:10px; padding:8px 12px;}
+  .target .p{width:26px; height:26px; border-radius:50%; background:var(--navy); flex:none; display:flex; align-items:center; justify-content:center;}
+  .target b{font-size:13px; color:var(--navy);} .target small{display:block; color:var(--navy-2); font-size:11px;}
+  .cover{margin-left:auto; font-family:var(--mono); font-weight:700; font-size:13px;}
+
+  .note{font-size:11.5px; color:var(--faint); margin-top:16px; line-height:1.5;}
+  .foot{margin-top:26px; padding-top:18px; border-top:1px solid var(--line); font-size:11.5px; color:var(--faint); display:flex; flex-wrap:wrap; gap:6px 18px;}
+
+  @media(max-width:820px){
+    .g4{grid-template-columns:repeat(2,1fr);} .g3{grid-template-columns:1fr;} .g2{grid-template-columns:1fr;}
+    .alloc-row{grid-template-columns:110px 1fr 78px;}
+    .map-row{grid-template-columns:1fr; gap:6px;} .arrow{display:none;}
+  }
+
+  /* ===== APPROACH PAGE ===== */
+  .hero{background:linear-gradient(135deg,#14305B 0%,#26497F 100%); color:#fff; border-radius:var(--radius); padding:30px 32px; box-shadow:var(--shadow); position:relative; overflow:hidden;}
+  .hero .orbit-bg{position:absolute; right:-30px; top:-40px; opacity:.22; pointer-events:none;}
+  .hero .eyebrow{font-size:11px; letter-spacing:.17em; text-transform:uppercase; color:#9DB6E0; font-weight:600;}
+  .hero h1{margin:9px 0 12px; font-family:var(--mono); font-size:30px; font-weight:700; letter-spacing:-.6px; position:relative;}
+  .hero .thesis{font-size:15px; line-height:1.55; color:#DBE5F5; max-width:680px; position:relative;}
+  .statrow{display:flex; flex-wrap:wrap; gap:30px; margin-top:22px; padding-top:18px; border-top:1px solid rgba(255,255,255,.16); position:relative;}
+  .stat b{font-family:var(--mono); font-size:20px; display:block; color:#fff; letter-spacing:-.3px;}
+  .stat span{font-size:11.5px; color:#9DB6E0;}
+
+  .sec-title{font-family:var(--mono); font-weight:600; font-size:17px; color:var(--navy); margin:28px 0 3px;}
+  .sec-sub{font-size:12.5px; color:var(--muted); margin-bottom:15px; max-width:720px;}
+
+  .resp{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); margin-bottom:12px; overflow:hidden;}
+  .resp-head{display:flex; gap:13px; align-items:center; padding:14px 18px; background:var(--panel-2); border-bottom:1px solid var(--line-2);}
+  .resp-n{font-family:var(--mono); font-weight:700; font-size:14px; color:#fff; background:var(--navy); min-width:27px; height:27px; border-radius:7px; display:flex; align-items:center; justify-content:center; flex:none;}
+  .resp-head .rt{font-weight:600; font-size:14px; line-height:1.35;}
+  .resp-body{display:grid; grid-template-columns:1fr 1fr;}
+  .rcol{padding:15px 18px;}
+  .rcol+.rcol{border-left:1px solid var(--line-2);}
+  .rcol .lbl{font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:6px;}
+  .rcol.how .lbl{color:var(--accent);} .rcol.proof .lbl{color:var(--pos);}
+  .rcol p{margin:0; font-size:13px; color:var(--ink); line-height:1.55;}
+  .rcol.proof p{color:var(--muted);} .rcol.proof b{color:var(--ink);}
+
+  .plus-strip{display:flex; flex-wrap:wrap; gap:9px; margin-top:4px;}
+  .plus-strip span{font-size:12px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:6px 13px; box-shadow:var(--shadow);}
+  .plus-strip b{color:var(--navy);}
+
+  .ctx-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
+  .ctx{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--orbit); border-radius:var(--radius-sm); padding:15px 16px; box-shadow:var(--shadow);}
+  .ctx .tag{display:inline-block; font-size:10px; font-weight:700; color:var(--orbit); background:#E2F4F6; padding:3px 9px; border-radius:20px; margin-bottom:10px;}
+  .ctx h4{margin:0 0 6px; font-size:13.5px; color:var(--navy);}
+  .ctx p{margin:0; font-size:12.5px; color:var(--muted); line-height:1.5;}
+
+  .dash-explain{display:grid; grid-template-columns:repeat(2,1fr); gap:12px;}
+  .de{display:flex; gap:13px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-sm); padding:14px 16px; box-shadow:var(--shadow);}
+  .de .ico{width:36px; height:36px; border-radius:9px; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; flex:none;}
+  .de h4{margin:0 0 3px; font-size:13px;}
+  .de p{margin:0; font-size:12px; color:var(--muted); line-height:1.5;}
+  .de a{color:var(--accent); text-decoration:none; font-weight:600; cursor:pointer;}
+
+  @media(max-width:820px){
+    .resp-body{grid-template-columns:1fr;} .rcol+.rcol{border-left:0; border-top:1px solid var(--line-2);}
+    .ctx-grid{grid-template-columns:1fr;} .dash-explain{grid-template-columns:1fr;} .hero h1{font-size:24px;}
+  }
+  /* ===== HELP TOOLTIPS + INTRO ===== */
+  .ch{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .help{ display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:50%; border:1px solid var(--line); color:var(--faint); font-size:10px; font-weight:700; font-family:"Inter"; cursor:help; position:relative; flex:none; user-select:none; }
+  .help:hover, .help:focus{ background:var(--navy); color:#fff; border-color:var(--navy); outline:none; }
+  .help .tip{ visibility:hidden; opacity:0; position:absolute; top:22px; left:0; width:232px; background:#1B2432; color:#EAF0F8; font-size:11.5px; font-weight:400; line-height:1.5; text-transform:none; letter-spacing:0; text-align:left; padding:10px 12px; border-radius:9px; box-shadow:0 10px 26px rgba(0,0,0,.28); z-index:60; transition:opacity .12s; pointer-events:none; }
+  .help.r .tip{ left:auto; right:0; }
+  .help:hover .tip, .help:focus .tip{ visibility:visible; opacity:1; }
+
+  .intro{ background:linear-gradient(180deg,#F4F8FD,#FFFFFF); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:var(--radius); padding:14px 18px; box-shadow:var(--shadow); margin-bottom:14px; }
+  .intro .tagline{ font-size:10.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--accent); margin-bottom:9px; }
+  .intro-grid{ display:grid; grid-template-columns:1.1fr 1fr 1.3fr; gap:18px; }
+  .intro-grid .h{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--faint); margin-bottom:3px; }
+  .intro-grid p{ margin:0; font-size:12.5px; color:var(--ink); line-height:1.5; }
+  @media(max-width:820px){ .intro-grid{ grid-template-columns:1fr; gap:11px; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="mark">
+      <svg class="orbit-logo" viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="6.5" fill="#14305B"/>
+        <ellipse cx="20" cy="20" rx="17" ry="7" stroke="#1FA5B8" stroke-width="2" transform="rotate(28 20 20)"/>
+        <circle cx="34.5" cy="13.2" r="2.6" fill="#2E6BE6"/>
+      </svg>
+      <div class="brand">Монитор&nbsp;руководителя<small>CPM · BI · концепт-прототип</small></div>
+    </div>
+    <div class="ribbon"><span class="dot"></span> Демо-данные · холдинг «ПромГазИнвест»</div>
+  </div>
+  <div class="disclaimer">Независимый демо-концепт кандидата <b>Сергея Мошковского</b> на роль «Руководитель отдела внедрения (CPM, BI)». Собран на основе публичных материалов о практике внедрения и платформе «Планета.». Данные вымышлены, не является продуктом IBS.</div>
+
+  <div class="controls">
+    <div class="seg" id="scenario">
+      <button data-sc="plan" class="active">План <span class="k">v2026.1</span></button>
+      <button data-sc="forecast">Прогноз <span class="k">Q2-факт+</span></button>
+      <button data-sc="fact">Факт <span class="k">YTD</span></button>
+    </div>
+    <div class="field"><label>Период</label><span style="font-weight:600;color:var(--navy);font-size:12.5px;">2026 · YTD (6 мес.)</span></div>
+    <div class="field"><label>Валюта</label>
+      <select><option>млрд ₽</option></select>
+    </div>
+    <div class="spacer"></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-tab="approach" class="active">Подход к роли</button>
+    <button data-tab="monitor">Монитор руководителя</button>
+    <button data-tab="budget">Бюджет и консолидация</button>
+    <button data-tab="migration">Карта импортозамещения</button>
+  </div>
+
+  <!-- ============ APPROACH ============ -->
+  <section class="view active" id="v-approach">
+    <div class="hero">
+      <svg class="orbit-bg" width="260" height="260" viewBox="0 0 260 260" fill="none">
+        <circle cx="130" cy="130" r="34" fill="#fff"/>
+        <ellipse cx="130" cy="130" rx="118" ry="46" stroke="#7FE3EF" stroke-width="3" transform="rotate(24 130 130)"/>
+        <ellipse cx="130" cy="130" rx="90" ry="34" stroke="#5FA8FF" stroke-width="2" transform="rotate(-14 130 130)"/>
+        <circle cx="238" cy="82" r="9" fill="#7FE3EF"/>
+      </svg>
+      <div class="eyebrow">Кандидат · Руководитель отдела внедрения (CPM, BI)</div>
+      <h1>Сергей Мошковский</h1>
+      <div class="thesis">11+ лет управления портфелями цифровой трансформации промышленных холдингов. Строю BI- и CPM-продукты на базе DWH/ETL и масштабирую их на десятки предприятий — превращая разовые внедрения в тиражируемый продукт. Говорю с гендиректорами на языке бизнеса, с командой — на языке кода.</div>
+      <div class="statrow">
+        <div class="stat"><b>до 60</b><span>человек в команде (11 РП)</span></div>
+        <div class="stat"><b>до 300 млн ₽</b><span>годовой бюджет портфеля</span></div>
+        <div class="stat"><b>1 → 7</b><span>предприятий: масштаб BI-продукта</span></div>
+        <div class="stat"><b>50 000+</b><span>показателей в едином DWH</span></div>
+        <div class="stat"><b>−70%</b><span>себестоимость разработки</span></div>
+      </div>
+    </div>
+
+    <div class="sec-title">Как я вижу ключевые обязанности</div>
+    <div class="sec-sub">Четыре зоны из вакансии — и чем конкретно из моего опыта я каждую закрываю.</div>
+
+    <div class="resp">
+      <div class="resp-head"><div class="resp-n">1</div><div class="rt">Стратегия развития по отраслям и поиск решений в рамках продуктового портфеля</div></div>
+      <div class="resp-body">
+        <div class="rcol how"><div class="lbl">◆ Как я это вижу</div><p>Портфель растёт не «вообще», а под приоритетные отрасли: нефтегаз, металлургия, госсектор, финансы. Под каждую — отраслевая дорожная карта и понятный оффер на базе «Планеты». Веду воронку <b>build / buy / partner</b>: что дорабатываем в платформе, что берём у подрядчика, где партнёримся. Решение о новом модуле — через спрос, гэпы замещаемых вендоров и маржинальность.</p></div>
+        <div class="rcol proof"><div class="lbl">✓ Чем подтверждаю</div><p>В <b>УГМК</b> отвечал за цифровую трансформацию промхолдинга (40+ предприятий) и выводил BI-продукт под специфику горно-металлургического сегмента. В <b>Тензоре</b> строил вертикальный вход в ритейл и фарму — от продукта до контрактов с СберМаркет, МЕТРО, Газпром.</p></div>
+      </div>
+    </div>
+
+    <div class="resp">
+      <div class="resp-head"><div class="resp-n">2</div><div class="rt">Использование и актуализация продуктового портфеля</div></div>
+      <div class="resp-body">
+        <div class="rcol how"><div class="lbl">◆ Как я это вижу</div><p>Портфель — живой актив: регулярный пересмотр, отсев неработающего и <b>типизация повторяющегося</b> в переиспользуемые модули. Цель — чтобы бóльшая часть внедрения собиралась из готовых блоков, а команда занималась кастомизацией под клиента, а не переизобретением.</p></div>
+        <div class="rcol proof"><div class="lbl">✓ Чем подтверждаю</div><p>Типизировал блок дашбордов и снизил себестоимость разработки на <b>70%</b> (1 млн → 300 тыс ₽), ускорив выпуск с 3+ мес до 1,5. Собрал <b>50k+ показателей</b> в единый DWH со стандартами отчётности — фактически продуктовое ядро для тиражирования.</p></div>
+      </div>
+    </div>
+
+    <div class="resp">
+      <div class="resp-head"><div class="resp-n">3</div><div class="rt">Выстраивание взаимоотношений с вендорами и подрядчиками</div></div>
+      <div class="resp-body">
+        <div class="rcol how"><div class="lbl">◆ Как я это вижу</div><p>Подрядчик — управляемое расширение практики, а не чёрный ящик: единые SLA, требования, приёмка по критериям, регулярная оценка. С технологическими вендорами (Postgres Pro, российские ОС, open-source стек) — совместный роадмап совместимости и прозрачные эскалации.</p></div>
+        <div class="rcol proof"><div class="lbl">✓ Чем подтверждаю</div><p>Управлял внешними и внутренними командами; выстроил приёмку и согласование доработок (реализация <b>35 → 15 ч</b>, необоснованные заявки <b>−55%</b>). Поднял SLA техподдержки с 57% до 85%. В <b>РЖД</b> вёл сопровождение 100+ систем и парка вендоров инфраструктуры.</p></div>
+      </div>
+    </div>
+
+    <div class="resp">
+      <div class="resp-head"><div class="resp-n">4</div><div class="rt">Курирование разработки собственной платформы</div></div>
+      <div class="resp-body">
+        <div class="rcol how"><div class="lbl">◆ Как я это вижу</div><p>Курирую не «код», а поток ценности: приоритизация бэклога от рынка и внедрений, версионность и релизный цикл, метрики продуктивности, баланс «новая функциональность vs техдолг vs совместимость с ОС/СУБД». Держу мост между тем, что просят внедренцы и клиенты, и тем, что строит платформенная команда.</p></div>
+        <div class="rcol proof"><div class="lbl">✓ Чем подтверждаю</div><p>Вёл полный цикл BI-продукта на DWH/ETL: от аудита процессов до промэксплуатации и масштабирования <b>1 → 7</b> предприятий. Поднял продуктивность разработки на <b>30%</b>. Релиз-менеджмент, Jira/YouTrack, Agile/Scrum/Waterfall.</p></div>
+      </div>
+    </div>
+
+    <div class="plus-strip">
+      <span>Плюс закрываю: <b>линейное руководство 30+ спецами</b> (опыт команд до 60)</span>
+      <span>участие в <b>пресейлах и мероприятиях</b> (лучший PM года в Тензоре)</span>
+      <span><b>B2B / B2G / B2E</b> — от ритейла до тяжёлой промышленности</span>
+    </div>
+
+    <div class="sec-title">Почему я «свой» для ваших ключевых счетов</div>
+    <div class="sec-sub">Три отраслевых пересечения, где мой опыт совпадает с реальными проектами и позиционированием «Планеты».</div>
+    <div class="ctx-grid">
+      <div class="ctx">
+        <span class="tag">РЖД · 6 лет внутри</span>
+        <h4>Знаю ж/д-заказчика изнутри</h4>
+        <p>Строил и модернизировал ИТ-инфраструктуру Восточного полигона РЖД (57 чел., 1000+ серверов). «Планета.» сейчас ведёт для ж/д перенос НСИ — я говорю с этим заказчиком на его языке и знаю его процессы.</p>
+      </div>
+      <div class="ctx">
+        <span class="tag">УГМК · 100+ юр.лиц</span>
+        <h4>Консолидация как родная задача</h4>
+        <p>Цифровая трансформация ТОП-1 медного холдинга: 100+ юрлиц — это классическая консолидация и единая отчётность, ядро CPM. Ровно ваш промышленный и металлургический сегмент.</p>
+      </div>
+      <div class="ctx">
+        <span class="tag">Импортозамещение</span>
+        <h4>Мигрировал руками, не по слайдам</h4>
+        <p>Перевёл критичные системы РЖД с Windows Server на Linux CentOS: −50% серверов, −92% инцидентов. Импортозамещение — мой практический опыт, а не тезис. Совпадает с сутью «Планеты».</p>
+      </div>
+    </div>
+
+    <div class="sec-title">Что показывают дашборды</div>
+    <div class="sec-sub">Четыре вкладки — это не украшение, а доказательство, что я понимаю CPM/BI руками. Переключайтесь вверху.</div>
+    <div class="dash-explain">
+      <div class="de"><div class="ico">📊</div><div><h4>Монитор руководителя</h4><p>KPI-кокпит первого лица: выручка, EBITDA, исполнение бюджета, ликвидность, план-факт-прогноз и индекс исполнения стратегии. Отсылка к вашему кейсу монитора руководителя «Ростеха». <a onclick="goTab('monitor')">Открыть →</a></p></div></div>
+      <div class="de"><div class="ico">🧮</div><div><h4>Бюджет и консолидация</h4><p>Консолидация группы с элиминацией внутригрупповых оборотов и версионностью план / прогноз / факт — логика «Планета.Бюджетирование» на упрощённой модели. <a onclick="goTab('budget')">Открыть →</a></p></div></div>
+      <div class="de"><div class="ico">🔄</div><div><h4>Карта импортозамещения</h4><p>SAP BPC/BFC, Oracle Hyperion, Cognos TM1, Power BI → модули «Планеты» с оценкой покрытия. Инструмент пресейла и scoping'а гэпов. <a onclick="goTab('migration')">Открыть →</a></p></div></div>
+    </div>
+  </section>
+
+  <!-- ============ MONITOR ============ -->
+  <section class="view" id="v-monitor">
+    <div class="intro">
+      <div class="tagline">Что сделали · зачем · что показывает</div>
+      <div class="intro-grid">
+        <div><div class="h">Что сделали</div><p>Собрали для холдинга «ПромГазИнвест» единый экран первого лица на базе логики «Планета.» — как выглядело бы внедрение через 2–3 месяца после старта.</p></div>
+        <div><div class="h">Цель дашборда</div><p>Дать руководителю за 10 секунд ответ «мы идём по плану или нет» без звонков в 5 дочерних обществ.</p></div>
+        <div><div class="h">На какие вопросы отвечает</div><p>Где отстаём от плана? У какого ЦФО проблема? Прогноз по году лучше или хуже плана? Кого вызывать на разбор в первую очередь?</p></div>
+      </div>
+    </div>
+    <div class="grid g4" id="kpis"></div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="ch"><h3>ВЫРУЧКА: ПЛАН · ФАКТ · ПРОГНОЗ</h3><span class="help r" tabindex="0">?<span class="tip">Три линии на одном графике: жирная — план года, зелёная — фактически отгружено, пунктир — прогноз до конца года по факту помесячной динамики. Разрыв между зелёной и жирной линией — это то, что нужно объяснять на защите бюджета.</span></span></div>
+      <div class="sub">по месяцам, млрд ₽ · нарастающим итогом</div>
+      <div id="trend"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="ch"><h3>СВЕТОФОР ПО ЦФО</h3><span class="help r" tabindex="0">?<span class="tip">Зелёный — исполнение бюджета от 95%, жёлтый — 85–95% (наблюдать), красный — ниже 85% (разбор на уровне руководителя). Цвет считается автоматически от факта/прогноза к плану — не нужно листать таблицы, чтобы понять, где горит.</span></span></div>
+      <div class="sub">статус исполнения бюджета дочерних обществ · клик по строке в разделе «Бюджет»</div>
+      <div class="grid g4" id="lights" style="gap:10px;"></div>
+    </div>
+  </section>
+
+  <!-- ============ BUDGET ============ -->
+  <section class="view" id="v-budget">
+    <div class="intro">
+      <div class="tagline">Что сделали · зачем · что показывает</div>
+      <div class="intro-grid">
+        <div><div class="h">Что сделали</div><p>Смоделировали консолидацию бюджета группы «ПромГазИнвест»: 5 ЦФО с дочерними подразделениями, автоматическая элиминация внутригрупповых оборотов.</p></div>
+        <div><div class="h">Цель дашборда</div><p>Заменить ручной свод в Excel: показать, как «Планета.Бюджетирование» одним кликом даёт консолидированный итог вместо недели сведения таблиц от бухгалтерий ДО.</p></div>
+        <div><div class="h">На какие вопросы отвечает</div><p>Какой ЦФО и подразделение отклонились от плана и на сколько? Сколько внутригрупповых оборотов «съедает» итог? Каков реальный консолидированный результат группы?</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><h3>КОНСОЛИДИРОВАННЫЙ БЮДЖЕТ ГРУППЫ</h3><span class="help r" tabindex="0">?<span class="tip">Разверните ЦФО (клик по строке) — увидите вклад каждого подразделения. Строка «Элиминация» — операции между компаниями группы (например, продажа сырья от добычи переработке), которые нельзя учитывать дважды. Итог считается по формуле: сумма ЦФО + элиминация = консолидированный результат.</span></span></div>
+      <div class="sub">разверните ЦФО для детализации · внутригрупповые обороты элиминируются автоматически</div>
+      <table>
+        <thead><tr>
+          <th>Центр фин. ответственности</th><th>План</th><th>Факт / Прогноз</th><th>Откл. ₽</th><th>Откл. %</th><th>Исполн.</th>
+        </tr></thead>
+        <tbody id="budget-body"></tbody>
+      </table>
+      <div class="note">Консолидация построена по методологии: сложение показателей дочерних обществ → элиминация внутригрупповых операций → корректировки → консолидированный итог. В «Планета.Бюджетирование» это конструктор согласований + версионность планов; здесь показан упрощённый срез логики.</div>
+    </div>
+  </section>
+
+  <!-- ============ MIGRATION ============ -->
+  <section class="view" id="v-migration">
+    <div class="intro">
+      <div class="tagline">Что сделали · зачем · что показывает</div>
+      <div class="intro-grid">
+        <div><div class="h">Что сделали</div><p>Построили карту миграции: какие ушедшие западные системы стояли у «ПромГазИнвест» и какой модуль «Планеты» закрывает эту функцию сейчас.</p></div>
+        <div><div class="h">Цель дашборда</div><p>Инструмент пресейла: за одну встречу показать заказчику путь замены его legacy-контура, не погружаясь в детали архитектуры.</p></div>
+        <div><div class="h">На какие вопросы отвечает</div><p>Что из старого стека уже закрыто платформой? Где остаются функциональные гэпы и сколько потребуется доработки? С чего начинать миграцию в первую очередь?</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><h3>ЗАМЕНА УШЕДШИХ ВЕНДОРОВ → МОДУЛИ ПЛАТФОРМЫ</h3><span class="help r" tabindex="0">?<span class="tip">% справа — оценочное функциональное покрытие: какая доля возможностей legacy-системы закрывается модулем «Планеты» «из коробки», без доработки. Чем ниже процент — тем больше объём кастомизации в проекте и тем раньше это нужно закладывать в оценку.</span></span></div>
+      <div class="sub">карта миграции legacy-контура на импортозамещённый стек · % — оценка функционального покрытия</div>
+      <div id="map-list"></div>
+      <div class="note">Это ядро продающей истории практики: клиент на SAP BPC / Oracle Hyperion / IBM Cognos TM1 получает путь миграции на российский on-premise стек с сертификацией ФСТЭК. Столбец покрытия — вход в scoping пресейла и оценку гэпов под доработку.</div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span><b>Что показывает прототип:</b></span>
+    <span>план-факт-прогноз (версионность)</span>
+    <span>консолидация с элиминациями</span>
+    <span>KPI-кокпит руководителя</span>
+    <span>driver-based аллокация</span>
+    <span>карта импортозамещения CPM/BI</span>
+  </div>
+</div>
+
+<script>
+// ---------- DATA MODEL ----------
+const fmt = (n,d=1)=> n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const scen = {
+  plan:    {k:'plan', mul:1.00, rev:120.0, ebitda:34.8, liq:1.85, exec:0.0},
+  forecast:{k:'forecast', mul:0.96, rev:115.4, ebitda:31.2, liq:1.72, exec:0.0},
+  fact:    {k:'fact', mul:0.93, rev:58.9, ebitda:15.8, liq:1.64, exec:0.0}
+};
+let current = 'plan';
+
+const kpiDefs = [
+  {id:'rev', label:'Выручка', unit:'млрд ₽', base:{plan:120.0, forecast:115.4, fact:58.9}, plan:120.0, better:'up',
+   help:'Консолидированная выручка группы за период. В режиме «План» показан целевой ориентир года; «Прогноз» и «Факт» пересчитываются от фактической динамики продаж дочерних обществ.'},
+  {id:'ebitda', label:'EBITDA', unit:'млрд ₽', base:{plan:34.8, forecast:31.2, fact:15.8}, plan:34.8, better:'up',
+   help:'Прибыль до вычета процентов, налогов и амортизации — ключевой показатель операционной эффективности для собственника и совета директоров, не зависящий от структуры финансирования.'},
+  {id:'exec', label:'Исполнение бюджета', unit:'%', base:{plan:100.0, forecast:96.2, fact:49.1}, plan:100, better:'flat', pct:true,
+   help:'Факт/прогноз к плану в процентах. Ниже 100% в середине года — норма (сезонность), но устойчивое отставание — сигнал разобраться в разделе «Бюджет и консолидация».'},
+  {id:'liq', label:'Коэфф. ликвидности', unit:'', base:{plan:1.85, forecast:1.72, fact:1.64}, plan:1.85, better:'up', d2:true,
+   help:'Отношение оборотных активов к краткосрочным обязательствам. Значение выше 1,5 — группа комфортно покрывает текущие обязательства; ниже 1,0 — риск кассовых разрывов.'}
+];
+
+// CFO / subsidiaries
+const cfos = [
+  {name:'ДО «СеверГаз-Добыча»', lt:'g', plan:42.0, factMul:0.98, children:[
+     {name:'Промысел №1',plan:24.0,m:0.99},{name:'Промысел №2',plan:18.0,m:0.97}]},
+  {name:'ДО «ТрансМагистраль»', lt:'a', plan:31.0, factMul:0.91, children:[
+     {name:'Транспортировка',plan:19.0,m:0.93},{name:'Компрессорные ст.',plan:12.0,m:0.88}]},
+  {name:'ДО «ХимПереработка»', lt:'g', plan:28.5, factMul:1.02, children:[
+     {name:'Завод «Восток»',plan:16.5,m:1.03},{name:'Завод «Кама»',plan:12.0,m:1.01}]},
+  {name:'ДО «ЭнергоСбыт»', lt:'r', plan:14.0, factMul:0.79, children:[
+     {name:'Розница',plan:9.0,m:0.75},{name:'Опт',plan:5.0,m:0.86}]},
+  {name:'Управляющая компания', lt:'a', plan:9.5, factMul:0.94, children:[
+     {name:'Корп. центр',plan:6.0,m:0.95},{name:'ИТ и цифра',plan:3.5,m:0.92}]}
+];
+const elimination = -6.0; // внутригрупповые
+
+// ---------- TABS ----------
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('v-'+b.dataset.tab).classList.add('active');
+});
+
+function goTab(name){
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('v-'+name).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ---------- SCENARIO ----------
+document.getElementById('scenario').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('#scenario button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  current=b.dataset.sc;
+  render();
+});
+
+// ---------- RENDER KPIs ----------
+function renderKpis(){
+  const box=document.getElementById('kpis'); box.innerHTML='';
+  kpiDefs.forEach(k=>{
+    const v=k.base[current];
+    const dp=k.pct? (v-100) : ((v/k.plan-1)*100);
+    let cls='flat', arrow='→';
+    if(current==='plan'){cls='flat';arrow='•';}
+    else if(dp>0.5){cls='up';arrow='▲';}
+    else if(dp<-0.5){cls='down';arrow='▼';}
+    const chipTxt = current==='plan' ? 'базовый план'
+       : (k.pct? (v.toFixed(1)+'% от плана') : (dp>=0?'+':'')+dp.toFixed(1)+'%');
+    const disp = k.pct? fmt(v,1) : (k.d2? fmt(v,2) : fmt(v,1));
+    box.insertAdjacentHTML('beforeend',`
+      <div class="card kpi">
+        <div class="label" style="align-items:flex-start;">${k.label}<span style="display:flex;align-items:center;gap:6px;"><span class="help" tabindex="0">?<span class="tip">${k.help}</span></span><span class="chip ${cls}">${arrow} ${chipTxt}</span></span></div>
+        <div class="val">${disp}<span class="unit"> ${k.unit}</span></div>
+        <svg class="spark" width="100%" height="34" viewBox="0 0 200 34" preserveAspectRatio="none">${spark(k)}</svg>
+      </div>`);
+  });
+}
+function spark(k){
+  const pts=[.62,.55,.7,.66,.8,.74,.9,.85].map(x=> k.better==='down'?1-x:x);
+  const w=200,h=34; let d='';
+  pts.forEach((p,i)=>{const x=i*(w/(pts.length-1)); const y=h-4-(p*(h-8)); d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';});
+  const col = current==='fact' && k.base[current] < k.plan*0.97 ? 'var(--neg)' : 'var(--navy)';
+  return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`;
+}
+
+// ---------- TREND ----------
+function renderTrend(){
+  const months=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+  const plan=[10,20,31,42,54,66,78,90,101,110,116,120];
+  const fact=[9.4,18.7,29,40.1,49.8,58.9];
+  const fcast=[58.9,68,79,90,102,115.4];
+  const W=560,H=210,pad=28, maxV=125;
+  const x=i=>pad+ i*((W-pad-10)/11);
+  const y=v=>H-24-(v/maxV)*(H-44);
+  const line=(arr,off=0)=>arr.map((v,i)=>(i?'L':'M')+x(i+off).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  let g='';
+  for(let v=0;v<=120;v+=30){g+=`<line x1="${pad}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line-2)"/><text x="${pad-6}" y="${y(v)+3}" text-anchor="end" font-size="9" fill="var(--faint)" font-family="Space Grotesk">${v}</text>`;}
+  months.forEach((m,i)=>{ if(i%2===0) g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="9" fill="var(--faint)">${m}</text>`;});
+  const showFcast = current!=='plan';
+  const svg=`<svg width="100%" viewBox="0 0 ${W} ${H}" font-family="Inter">
+    ${g}
+    <path d="${line(plan)}" fill="none" stroke="var(--navy)" stroke-width="2.4" stroke-dasharray="${current==='plan'?'0':'5 4'}"/>
+    <path d="${line(fact)}" fill="none" stroke="var(--pos)" stroke-width="2.6"/>
+    ${showFcast?`<path d="${line(fcast,5)}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-dasharray="2 4"/>`:''}
+    <g font-size="10.5" font-family="Inter" font-weight="600">
+      <circle cx="${W-60}" cy="14" r="4" fill="var(--navy)"/><text x="${W-52}" y="18" fill="var(--muted)">План</text>
+      <circle cx="${W-160}" cy="14" r="4" fill="var(--pos)"/><text x="${W-152}" y="18" fill="var(--muted)">Факт</text>
+      ${showFcast?`<circle cx="${W-260}" cy="14" r="4" fill="var(--accent)"/><text x="${W-252}" y="18" fill="var(--muted)">Прогноз</text>`:''}
+    </g></svg>`;
+  document.getElementById('trend').innerHTML=svg;
+}
+
+// ---------- GAUGE ----------
+function renderGauge(){
+  const val = current==='plan'?0 : current==='forecast'?72 : 41;
+  const fin = current==='fact'?24:42, ops = val-fin<0?0:val-fin;
+  document.getElementById('gauge-num').textContent = (current==='plan'?'—':val+'%');
+  const cx=70,cy=70,r=54, C=2*Math.PI*r;
+  const seg=(frac,off,col)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${(frac*C).toFixed(1)} ${C}" stroke-dashoffset="${(-off*C).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+  document.getElementById('gauge').innerHTML=`
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--line)" stroke-width="13"/>
+    ${seg(fin/100,0,'var(--orbit)')}
+    ${seg(ops/100,fin/100,'var(--accent)')}`;
+}
+
+// ---------- LIGHTS ----------
+function renderLights(){
+  const box=document.getElementById('lights'); box.innerHTML='';
+  cfos.forEach(c=>{
+    const factor = current==='plan'?1: current==='forecast'? (c.factMul+ (1-c.factMul)*0.4): c.factMul;
+    const pct = (factor*100);
+    let lt='g'; if(pct<95&&pct>=85)lt='a'; if(pct<85)lt='r';
+    box.insertAdjacentHTML('beforeend',`
+      <div style="display:flex;align-items:center;gap:10px;padding:11px 13px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:10px;">
+        <span class="lt ${current==='plan'?'g':lt}" style="width:11px;height:11px;border-radius:50%;flex:none;"></span>
+        <div style="min-width:0;">
+          <div style="font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.name}</div>
+          <div class="num" style="font-size:11px;color:var(--muted);">${current==='plan'?'план':fmt(pct,1)+'% исполн.'}</div>
+        </div>
+      </div>`);
+  });
+}
+
+// ---------- BUDGET TABLE ----------
+function renderBudget(){
+  const body=document.getElementById('budget-body'); body.innerHTML='';
+  let totPlan=0, totFact=0;
+  cfos.forEach((c,ci)=>{
+    const factor = current==='plan'?1: current==='forecast'? (c.factMul+(1-c.factMul)*0.4): c.factMul;
+    const fact = c.plan*factor;
+    totPlan+=c.plan; totFact+=fact;
+    const d=fact-c.plan, dp=(fact/c.plan-1)*100, exec=fact/c.plan*100;
+    const dcls = d>=0?'pos':'neg';
+    body.insertAdjacentHTML('beforeend',`
+      <tr class="exp" data-ci="${ci}">
+        <td><span class="cfo"><span class="tw">▸</span><span class="lt ${c.lt}"></span>${c.name}</span></td>
+        <td class="num">${fmt(c.plan)}</td>
+        <td class="num">${fmt(fact)}</td>
+        <td class="num delta ${dcls}">${d>=0?'+':''}${fmt(d)}</td>
+        <td class="num delta ${dcls}">${dp>=0?'+':''}${fmt(dp)}%</td>
+        <td class="num">${fmt(exec)}%</td>
+      </tr>`);
+    c.children.forEach(ch=>{
+      const cf = current==='plan'?1: current==='forecast'?(ch.m+(1-ch.m)*0.4):ch.m;
+      const chf=ch.plan*cf, cd=chf-ch.plan, cdp=(chf/ch.plan-1)*100;
+      body.insertAdjacentHTML('beforeend',`
+        <tr class="child" data-parent="${ci}">
+          <td>${ch.name}</td>
+          <td class="num">${fmt(ch.plan)}</td>
+          <td class="num">${fmt(chf)}</td>
+          <td class="num delta ${cd>=0?'pos':'neg'}">${cd>=0?'+':''}${fmt(cd)}</td>
+          <td class="num delta ${cd>=0?'pos':'neg'}">${cdp>=0?'+':''}${fmt(cdp)}%</td>
+          <td class="num">${fmt(chf/ch.plan*100)}%</td>
+        </tr>`);
+    });
+  });
+  const elimFact = elimination * (current==='plan'?1: current==='forecast'?0.95:0.5);
+  body.insertAdjacentHTML('beforeend',`
+    <tr class="elim"><td>Элиминация внутригрупповых оборотов</td>
+      <td class="num">${fmt(elimination)}</td><td class="num">${fmt(elimFact)}</td>
+      <td class="num">${fmt(elimFact-elimination)}</td><td>—</td><td>—</td></tr>`);
+  const cP=totPlan+elimination, cF=totFact+elimFact;
+  body.insertAdjacentHTML('beforeend',`
+    <tr class="total"><td>КОНСОЛИДИРОВАННЫЙ ИТОГ</td>
+      <td class="num">${fmt(cP)}</td><td class="num">${fmt(cF)}</td>
+      <td class="num delta ${cF-cP>=0?'pos':'neg'}">${cF-cP>=0?'+':''}${fmt(cF-cP)}</td>
+      <td class="num delta ${cF-cP>=0?'pos':'neg'}">${((cF/cP-1)*100>=0?'+':'')}${fmt((cF/cP-1)*100)}%</td>
+      <td class="num">${fmt(cF/cP*100)}%</td></tr>`);
+
+  body.querySelectorAll('tr.exp').forEach(r=>{
+    r.addEventListener('click',()=>{
+      r.classList.toggle('open');
+      body.querySelectorAll(`tr.child[data-parent="${r.dataset.ci}"]`).forEach(ch=>ch.classList.toggle('show'));
+    });
+  });
+}
+
+// ---------- ALLOCATION ----------
+const allocData=[
+  {id:'a1',nm:'Добыча и геологоразведка',sub:'CAPEX · драйвер: запасы',v:34,col:'#14305B'},
+  {id:'a2',nm:'Транспорт и хранение',sub:'драйвер: пропускная спос.',v:24,col:'#26497F'},
+  {id:'a3',nm:'Цифровизация и ИТ',sub:'драйвер: эффект / импортозам.',v:16,col:'#2E6BE6'},
+  {id:'a4',nm:'Экология и ESG',sub:'драйвер: регуляторика',v:14,col:'#1FA5B8'},
+  {id:'a5',nm:'R&D и новые продукты',sub:'драйвер: стратегия',v:12,col:'#1F9D6B'}
+];
+function renderAlloc(){
+  const list=document.getElementById('alloc-list'); list.innerHTML='';
+  allocData.forEach(a=>{
+    list.insertAdjacentHTML('beforeend',`
+      <div class="alloc-row">
+        <div class="nm">${a.nm}<small>${a.sub}</small></div>
+        <input type="range" min="0" max="60" value="${a.v}" data-id="${a.id}">
+        <div class="alloc-val" id="av-${a.id}"></div>
+      </div>`);
+  });
+  list.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input',()=>{
+      allocData.find(a=>a.id===inp.dataset.id).v = +inp.value;
+      updateAlloc();
+    });
+  });
+  const leg=document.getElementById('alloc-legend');
+  leg.innerHTML=allocData.map(a=>`<span><i style="background:${a.col}"></i>${a.nm.split(' ')[0]}…</span>`).join('');
+  updateAlloc();
+}
+function updateAlloc(){
+  const pool=48.0;
+  const sum=allocData.reduce((s,a)=>s+a.v,0);
+  allocData.forEach(a=>{
+    const share = sum? a.v/sum : 0;
+    const rub = share*pool;
+    document.getElementById('av-'+a.id).innerHTML=`${fmt(rub)}<small>${(share*100).toFixed(0)}%</small>`;
+  });
+  const bar=document.getElementById('alloc-bar'); bar.innerHTML='';
+  allocData.forEach(a=>{
+    const w=sum? a.v/sum*100:0;
+    bar.insertAdjacentHTML('beforeend',`<div style="width:${w}%;background:${a.col}"></div>`);
+  });
+  const warn=document.getElementById('alloc-warn');
+  const itDigital = allocData.find(a=>a.id==='a3').v/sum*100;
+  if(itDigital < 12){
+    warn.className='warn-note bad';
+    warn.textContent='⚠ Доля цифровизации ниже стратегического минимума 12% — под угрозой программа импортозамещения. Модель бы заблокировала согласование бюджета.';
+  } else {
+    warn.className='warn-note ok';
+    warn.textContent='✓ Все политики соблюдены. Пул полностью распределён, лимиты по направлениям в норме — версия готова к согласованию.';
+  }
+}
+
+// ---------- MIGRATION MAP ----------
+const migMap=[
+  {v:'SAP',logo:'SAP',from:'SAP BPC / BFC',desc:'бюджетирование, консолидация',to:'Планета.Бюджетирование',tosub:'CPM · конструктор консолидации',cov:92},
+  {v:'ORC',logo:'ORA',from:'Oracle Hyperion (HFM/Planning)',desc:'финмодель, планирование',to:'Планета.Бюджетирование',tosub:'версионность, аллокация, workflow',cov:88},
+  {v:'IBM',logo:'TM1',from:'IBM Cognos TM1 / PA',desc:'многомерное планирование',to:'Планета · OLAP in-memory',tosub:'in-memory ядро расчётов',cov:85},
+  {v:'IBM2',logo:'COG',from:'IBM Cognos BI',desc:'отчётность, дашборды',to:'Планета.Аналитика',tosub:'BI · конструктор визуализаций',cov:90},
+  {v:'MS',logo:'PBI',from:'Microsoft Power BI',desc:'визуализация, self-service',to:'Планета.Аналитика',tosub:'дашборды, ролевой доступ',cov:83},
+  {v:'MDM',logo:'MDG',from:'SAP MDG / разрозненные справочники',desc:'ведение НСИ',to:'Планета.НСИ',tosub:'MDM · единый мастер-данных',cov:87}
+];
+function renderMap(){
+  const box=document.getElementById('map-list'); box.innerHTML='';
+  migMap.forEach(m=>{
+    const cc = m.cov>=90?'var(--pos)':m.cov>=85?'var(--navy)':'var(--warn)';
+    box.insertAdjacentHTML('beforeend',`
+      <div class="map-row">
+        <div class="legacy">
+          <div class="vlogo">${m.logo}</div>
+          <div class="t"><b>${m.from}</b><small>${m.desc}</small></div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="target">
+          <span class="p"><svg width="14" height="14" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="16" ry="6.5" stroke="#7FE3EF" stroke-width="3" fill="none" transform="rotate(28 20 20)"/><circle cx="20" cy="20" r="6" fill="#fff"/></svg></span>
+          <div><b>${m.to}</b><small>${m.tosub}</small></div>
+          <span class="cover" style="color:${cc}">${m.cov}%</span>
+        </div>
+      </div>`);
+  });
+}
+
+// ---------- MASTER RENDER ----------
+function render(){ renderKpis(); renderTrend(); renderLights(); renderBudget(); }
+renderMap(); render();
+</script>
+</body>
+</html>
